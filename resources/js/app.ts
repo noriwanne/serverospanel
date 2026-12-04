@@ -21,7 +21,7 @@ import { resolvePanelPage } from '@/lib/pages';
 import { toast } from '@/lib/toast';
 import { initializeWorkspaceTheme } from '@/lib/workspaceTheme';
 
-const appName = import.meta.env.VITE_APP_NAME || 'ServerOS';
+const appName = import.meta.env.VITE_APP_NAME || 'Community Panel';
 
 function isSettingsItem(name: string, props: Record<string, unknown>): boolean {
     const extensions = props.extensions as

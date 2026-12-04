@@ -216,7 +216,7 @@ function decide(action: 'approve' | 'decline'): void {
             />
             <span
                 class="text-[15px]/5 font-medium tracking-[-0.005em] text-fg-primary"
-                >ServerOS</span
+                >Community Panel</span
             >
         </div>
 

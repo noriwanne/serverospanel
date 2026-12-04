@@ -183,7 +183,7 @@ const focusRing =
                         class="size-4 shrink-0 object-contain invert dark:invert-0"
                     />
                     <span class="text-[14px]/4 font-semibold tracking-[-0.01em]"
-                        >ServerOS</span
+                        >Community Panel</span
                     >
                     <span
                         class="rounded-[4px] bg-(--ds-hover) px-1.5 text-[10px]/4 font-semibold tracking-wide text-(--ds-text-muted) uppercase"

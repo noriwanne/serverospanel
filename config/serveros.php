@@ -34,7 +34,7 @@ return [
         'website' => env('SERVEROS_WEBSITE_NAME'),
         'terms_url' => env('SERVEROS_TERMS_URL'),
         'privacy_url' => env('SERVEROS_PRIVACY_URL'),
-        'source_url' => env('SERVEROS_SOURCE_URL', 'https://github.com/serveroshq/panel'),
+        'source_url' => env('SERVEROS_SOURCE_URL', 'https://github.com/noriwanne/serverospanel'),
         'discord_url' => env('SERVEROS_DISCORD_URL', 'https://discord.gg/serveros'),
         'agent_email' => env('SERVEROS_AGENT_EMAIL'),
     ],
@@ -46,19 +46,19 @@ return [
 
     'updates' => [
         'version_file' => base_path('VERSION'),
-        'feed_url' => env('SERVEROS_UPDATE_FEED_URL', 'https://api.github.com/repos/serveroshq/panel/releases/latest'),
+        'feed_url' => env('SERVEROS_UPDATE_FEED_URL', 'https://api.github.com/repos/noriwanne/serverospanel/releases/latest'),
     ],
 
     // The card on a self-hosted install's home page asking its admins to
     // donate or get a Business license. SERVEROS_SUPPORT_ASK=false hides it.
     'support_ask' => [
-        'enabled' => (bool) env('SERVEROS_SUPPORT_ASK', true),
+        'enabled' => (bool) env('SERVEROS_SUPPORT_ASK', false),
         'donate_url' => env('SERVEROS_DONATE_URL', 'https://serveros.com/donate'),
         'license_url' => env('SERVEROS_LICENSE_URL', 'https://serveros.com/pricing'),
     ],
 
     'telemetry' => [
-        'enabled' => (bool) env('SERVEROS_TELEMETRY', true),
+        'enabled' => (bool) env('SERVEROS_TELEMETRY', false),
         'url' => env('SERVEROS_TELEMETRY_URL', 'https://serveros.com/api/installs/ping'),
     ],
 

@@ -1,4 +1,4 @@
-# ServerOS, self-hosted: the panel with PostgreSQL 16 and Redis, from one
+# Community Panel, self-hosted: the panel with PostgreSQL 16 and Redis, from one
 # image. The install script (docker/self-hosted/install.sh) puts this file and a
 # .env next to it in /opt/serveros; see docs/self-hosting.md.
 #
@@ -9,14 +9,9 @@
 # APP_KEY, DB_PASSWORD and DAEMON_GATEWAY_SECRET are required; the install
 # script also sets REDIS_PASSWORD.
 #
-# The image is the official one, ghcr.io/serveroshq/panel: the open source
-# panel plus the paid features (the commercial panel-ee package, under its
-# own license), off until a license key is added in Settings › License.
-# SERVEROS_IMAGE in .env runs another, like a community edition you built.
-name: serveros
-
+# This fork ships a community image. SERVEROS_IMAGE in .env overrides it.
 x-panel: &panel
-    image: ${SERVEROS_IMAGE:-ghcr.io/serveroshq/panel:latest}
+    image: ${SERVEROS_IMAGE:-ghcr.io/noriwanne/community-panel:latest}
     restart: unless-stopped
     env_file:
         - path: .env
@@ -24,7 +19,7 @@ x-panel: &panel
     environment: &panel-env
         SERVEROS_EDITION: self-hosted
         SERVEROS_DOMAIN: ${SERVEROS_DOMAIN:?Set SERVEROS_DOMAIN in .env}
-        APP_NAME: ${APP_NAME:-ServerOS}
+        APP_NAME: ${APP_NAME:-Community Panel}
         APP_ENV: production
         APP_DEBUG: 'false'
         APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
@@ -61,7 +56,7 @@ x-panel: &panel
         DAEMON_RELEASE_PUBKEY: ${DAEMON_RELEASE_PUBKEY:-5245716675785d7bf5dc36d783fa5c690c705da4d542082f398e3e79543d06f8}
         # The anonymous daily install ping (docs/self-hosting.md, "What your
         # install sends"): SERVEROS_TELEMETRY=false in .env turns it off.
-        SERVEROS_TELEMETRY: ${SERVEROS_TELEMETRY:-true}
+        SERVEROS_TELEMETRY: ${SERVEROS_TELEMETRY:-false}
     volumes:
         - storage:/app/storage
     depends_on:
@@ -114,7 +109,7 @@ services:
                 condition: service_healthy
 
     gateway:
-        image: ${SERVEROS_IMAGE:-ghcr.io/serveroshq/panel:latest}
+        image: ${SERVEROS_IMAGE:-ghcr.io/noriwanne/community-panel:latest}
         restart: unless-stopped
         command: gateway
         environment:

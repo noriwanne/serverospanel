@@ -25,6 +25,10 @@ class WorkspaceStatusPageController extends Controller
 {
     public function show(Request $request, Workspace $workspace): Response
     {
+        if (Edition::selfHosted() && ! $workspace->hasFleetStatusPage()) {
+            return app(CommunityStatusPageController::class)->settings($workspace);
+        }
+
         $page = $workspace->fleetStatusPage ?? $this->draft($workspace);
 
         return Inertia::render('workspace/settings/StatusPage', [

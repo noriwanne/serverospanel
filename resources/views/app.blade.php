@@ -48,7 +48,7 @@
             <meta name="description" content="{{ $meta['description'] }}">
             <link rel="canonical" href="{{ url()->current() }}">
             <meta property="og:type" content="website">
-            <meta property="og:site_name" content="ServerOS">
+            <meta property="og:site_name" content="{{ config('app.name') }}">
             <meta name="theme-color" content="{{ $meta['color'] }}">
             <meta property="og:url" content="{{ url()->current() }}">
             <meta property="og:title" content="{{ $meta['title'] }}">
@@ -101,7 +101,7 @@
         @endif
         @php($authTitle = ['auth/Login' => 'Sign in', 'auth/Register' => 'Create account', 'auth/ForgotPassword' => 'Forgot password', 'auth/ResetPassword' => 'Reset password'][$page['component']] ?? null)
         @if ($authTitle)
-            <meta name="description" content="{{ $page['component'] === 'auth/Register' ? 'Create a ServerOS account: connect the servers you already own and manage everything on them from one panel.' : 'Sign in to ServerOS, the panel for the servers you already own.' }}">
+            <meta name="description" content="{{ $page['component'] === 'auth/Register' ? 'Create a Community Panel account: connect the servers you already own and manage everything on them from one panel.' : 'Sign in to Community Panel, the panel for the servers you already own.' }}">
         @endif
         <x-inertia::head>
             <title>{{ $indexable && ! empty($page['props']['meta']['title']) ? $page['props']['meta']['title'] : ($authTitle ? $authTitle.' - '.config('app.name') : config('app.name', 'Laravel')) }}</title>

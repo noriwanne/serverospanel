@@ -24,4 +24,12 @@ class DomainResolver
 
         return is_string($target) && $target !== '' ? strtolower(rtrim($target, '.')) : null;
     }
+
+    /** @return list<string> */
+    public function txt(string $domain): array
+    {
+        $records = @dns_get_record($domain, DNS_TXT) ?: [];
+
+        return array_values(array_filter(array_column($records, 'txt'), is_string(...)));
+    }
 }

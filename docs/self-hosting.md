@@ -1,17 +1,6 @@
-# Self-hosting ServerOS
+# Self-hosting Community Panel
 
-You can run the ServerOS panel on your own server, with Docker. It's the same panel as serveros.com, without the billing: every workspace on your install is active, with no plan, trial or card. You pay for the server; ServerOS costs nothing.
-
-## Editions
-
-|                                                 | What's in it                                                                                  | License                                                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The official image (`ghcr.io/serveroshq/panel`) | The open source panel, plus the paid features in the commercial `serveroshq/panel-ee` package | The panel is AGPL-3.0; panel-ee is under its own commercial license and runs as the free edition until you add a license |
-| Built from source (`serveroshq/panel`)          | The community edition: the open source panel only, with no paid code                          | AGPL-3.0                                                                                                                 |
-
-The install script uses the official image. Without a license key it works exactly like the community edition: the same features and limits. The paid features (single sign-on, SCIM, custom roles, your own domains, your own log storage and one status page for all your machines) turn on when you paste a key in Settings › License. There's nothing to reinstall or download.
-
-Built from source, Settings › License says it's the community edition and how to switch: set `SERVEROS_IMAGE=ghcr.io/serveroshq/panel:latest` in `/opt/serveros/.env` (or run the install script again with `--image=ghcr.io/serveroshq/panel`), then `serveros-panel upgrade` (it backs up first; `docker compose pull && docker compose up -d` in `/opt/serveros` does the same without the backup). Your data stays. Then paste the key in the same place.
+This unofficial fork of the ServerOS panel runs with Docker, or from source. Its releases ship only code from this public repository under [AGPL-3.0](../LICENSE), not the separate commercial package.
 
 ## What you need
 
@@ -31,32 +20,22 @@ No domain yet? Install without one (below) and the panel answers on a name made 
 
 ## Installing
 
-Installing has two parts: putting ServerOS on the server, then setting it up in your browser with the web installer. Until it's set up, every page of the panel opens the installer, and the installer asks first for a **setup code**: a one-time code only someone who can get into the server can see. Once you finish, the installer is gone for good and the code stops working.
-
-### With your AI app
-
-ServerOS has an MCP server for installing it, at `https://serveros.com/mcp`, with no account. Add it to Claude Code (or any app that takes a remote MCP server):
-
-```sh
-claude mcp add --transport http serveros https://serveros.com/mcp
-```
-
-Then ask: "Install ServerOS on my server." It asks where (a server you reach over SSH, the server you're on, or this computer to try it), the domain and an email, checks the server, your DNS and your firewall from the internet, shows you the install command before it runs it, and checks the panel answers afterwards. Your AI app runs the commands over your own SSH access; passwords and tokens never go through the chat.
+Installing has two parts: putting Community Panel on the server, then setting it up in your browser with the web installer. Until it's set up, every page of the panel opens the installer, and the installer asks first for a **setup code**: a one-time code only someone who can get into the server can see. Once you finish, the installer is gone for good and the code stops working.
 
 ### With Docker (recommended)
 
 On the server:
 
 ```sh
-curl -fsSL https://serveros.com/panel.sh | sudo bash
+curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | sudo bash
 ```
 
-That runs the official image. It asks for the panel's domain and your email; to give them up front, end the command with `sudo bash -s -- --domain=panel.example.com --email=you@example.com`. To read the script first, it's [docker/self-hosted/install.sh](../docker/self-hosted/install.sh); it does the same from a checkout (`sudo bash docker/self-hosted/install.sh --domain=… --email=…`).
+That runs the matching fork image at `ghcr.io/noriwanne/community-panel`. See [Maintaining the fork](../README.md#maintaining-the-fork) to publish the first release and make the package public. It asks for the panel's domain and your email; to give them up front, end the command with `sudo bash -s -- --domain=panel.example.com --email=you@example.com`. To read the script first, it's [docker/self-hosted/install.sh](../docker/self-hosted/install.sh); it does the same from a checkout (`sudo bash docker/self-hosted/install.sh --domain=… --email=…`).
 
-To run the community edition instead, build it on the server (see [Building the community edition yourself](#building-the-community-edition-yourself)) and point the script at it with `--image` and `--version` (any name and tag you built it as):
+To run your own local build, build it on the server (see [Building the community edition yourself](#building-the-community-edition-yourself)) and point the script at it with `--image` and `--version` (any name and tag you built it as):
 
 ```sh
-git clone https://github.com/serveroshq/panel.git && cd panel
+git clone https://github.com/noriwanne/serverospanel.git && cd serverospanel
 docker build -f docker/self-hosted/Dockerfile -t serveros/panel:dev .
 sudo bash docker/self-hosted/install.sh --domain=panel.example.com --email=you@example.com --image=serveros/panel --version=dev
 ```
@@ -73,9 +52,9 @@ serveros-panel domain panel.example.com you@example.com
 
 It restarts the panel on the new name and makes the gateway a certificate for it. Everyone signs in again at the new address. Do it before you connect machines if you can: a machine connected on the old name may need connecting again from Machines › Connect machine.
 
-To see whether a server is ready first, without changing anything: `curl -fsSL https://serveros.com/panel.sh | bash -s -- --check`. It prints the system, memory, disk, Docker, which of ports 80, 443 and 8443 are taken, and the server's public address.
+To see whether a server is ready first, without changing anything: `curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | bash -s -- --check`. It prints the system, memory, disk, Docker, which of ports 80, 443 and 8443 are taken, and the server's public address.
 
-The script installs Docker if it isn't there, writes the settings to `/opt/serveros/.env` (with new keys and passwords), starts ServerOS and waits for it to answer. It takes a few minutes the first time. Its last lines show the setup code.
+The script installs Docker if it isn't there, writes the settings to `/opt/serveros/.env` (with new keys and passwords), starts Community Panel and waits for it to answer. It takes a few minutes the first time. Its last lines show the setup code.
 
 Then open `https://panel.example.com`, enter the code, and go through the steps:
 
@@ -88,14 +67,14 @@ Then open `https://panel.example.com`, enter the code, and go through the steps:
 
 ### On a plain server
 
-This runs the code you check out, so it's the community edition: the paid features only come with the official image, which runs with Docker.
+This runs the fork code you check out directly instead of pulling a container image.
 
 You'll need PHP 8.4 (with the bcmath, ctype, curl, dom, fileinfo, intl, mbstring, openssl, pdo, tokenizer, xml and zip extensions, and pdo_pgsql for PostgreSQL), Composer, Node 22, a web server (nginx with PHP-FPM, or Caddy) and a database: PostgreSQL is best, MySQL, MariaDB and SQLite work too.
 
 1. Put the code in place and build it, as root or a deploy user, not the web server's user:
 
     ```sh
-    git clone https://github.com/serveroshq/panel.git /var/www/serveros && cd /var/www/serveros
+    git clone https://github.com/noriwanne/serverospanel.git /var/www/serveros && cd /var/www/serveros
     composer install --no-dev --optimize-autoloader
     npm ci && npm run build
     cp .env.example .env
@@ -212,7 +191,7 @@ The panel is invite only once its first account exists: invite your team from Se
 
 ## What runs
 
-Everything is in `/opt/serveros`: `compose.yaml` and `.env`. One image (`ghcr.io/serveroshq/panel`) runs every part of the panel, each in its own container:
+Everything is in `/opt/serveros`: `compose.yaml` and `.env`. One image (`ghcr.io/noriwanne/community-panel`) runs every part of the panel, each in its own container:
 
 | Container   | What it does                                                                    |
 | ----------- | ------------------------------------------------------------------------------- |
@@ -272,7 +251,7 @@ To manage the app in `.env` instead, set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GI
 
 ## What your install sends
 
-Once a day, at a minute picked from its install id, your install sends serveros.com an anonymous ping, so we know how many installs there are and which versions they run. It's a small JSON POST to `https://serveros.com/api/installs/ping`, and this is all of it:
+Telemetry is off by default in Community Panel. If you opt in with `SERVEROS_TELEMETRY=true`, your install sends upstream one anonymous ping per day, spread out by install ID. It's a small JSON POST to `https://serveros.com/api/installs/ping`, and this is all of it:
 
 | Field             | What it is                                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -303,9 +282,9 @@ SERVEROS_TELEMETRY=false
 
 On a plain server, add the same line to the panel's `.env` (and run `php artisan config:cache` again if you cache the config). With it off, nothing is sent, and `install:ping` won't send it either. If you activate a license key, serveros.com's license server still knows that key is in use, since activating and the daily license check-in go there too.
 
-Three other requests aren't part of the ping, and `SERVEROS_TELEMETRY=false` doesn't stop them, since updates depend on them. None sends anything about your install:
+The following requests aren't part of the ping, and `SERVEROS_TELEMETRY=false` doesn't stop them, since updates depend on them. None sends anything about your install:
 
-- Every hour the panel asks `https://api.github.com/repos/serveroshq/panel/releases/latest` for the newest ServerOS release, so Settings › General can say when there's one to update to. `SERVEROS_UPDATE_FEED_URL` points it somewhere else; set it empty to stop it.
+- Every hour the panel asks `https://api.github.com/repos/noriwanne/serverospanel/releases/latest` for the newest stable release of this fork, so Settings › General can show available updates. Set `SERVEROS_UPDATE_FEED_URL=` to turn the release check off.
 - Every hour the panel connects to its own address over HTTPS to read when its certificate expires, for Settings › General. With fewer than 14 days left it adds a warning to Activity once a day. Behind a Cloudflare Tunnel it skips this, since Cloudflare serves the certificate.
 
 - Every hour the panel asks `https://serveros.com/api/daemon/releases/latest` for the newest daemon release, so it can offer your machines updates. It's a plain GET with the channel and CPU type in the query. `DAEMON_RELEASE_FEED_URL` points it somewhere else; set it empty to stop it, and your machines won't be offered daemon updates.
@@ -317,7 +296,7 @@ Three other requests aren't part of the ping, and `SERVEROS_TELEMETRY=false` doe
 serveros-panel upgrade
 ```
 
-That backs up first, pulls the newest image, and restarts on it. The database migrations run as the panel starts. `serveros-panel upgrade 1.2.0` moves to a version of your choosing (it's kept in `.env` as `SERVEROS_IMAGE`, so a later `serveros-panel upgrade` stays on it until you choose another).
+That checks this fork for a newer stable release, backs up first, pulls its exact image tag, and restarts on it. Database migrations run as the panel starts. To select a specific **published fork version**, pass its version (for example `serveros-panel upgrade 1.2.0`). An install using a custom image is not eligible for fork updates; the host command without a version pulls its configured tag.
 
 You can also update from the panel. When a new release is out, Settings › General and the home page say so, with an Update button. The button shows for the install's first account, in the workspaces it owns; to let someone else update, run `serveros-panel artisan admin:grant sam@example.com`. Once you click it, the server starts the update within a minute. It runs `serveros-panel upgrade` for you, so it backs up first, and the panel is unavailable for a minute or two while it restarts. Once it's back, the workspace's machines are sent the newest daemon, unless their machine policy updates them by itself already.
 
@@ -327,9 +306,11 @@ The button needs the updater, which the install's cron runs every minute (`/etc/
 serveros-panel upgrade && serveros-panel schedule
 ```
 
-Running the install command again brings it up to date too, keeping your settings, but without the backup first.
+For unattended updates, add `SERVEROS_AUTO_UPDATE=true` to `/opt/serveros/.env` and run `sudo serveros-panel schedule`. The host checks for a newer stable fork release once per hour. This uses the same update lock and takes the same backup as a dashboard update. By default no update installs until an admin requests it. Set the value to `false` to stop unattended updates. If cron is not installed or running, use the manual upgrade command instead.
 
-What's new and what's fixed in each version is in the [release notes](https://github.com/serveroshq/panel/releases).
+For an existing fork install, use `serveros-panel upgrade` rather than running the installer again. A switch from upstream is a migration: take a backup, test a restore on another server and choose a tested fork release before pointing an existing install at it. The installer will not silently switch a differently named image.
+
+What's new and what's fixed in each version is in the [release notes](https://github.com/noriwanne/serverospanel/releases).
 
 On a plain server, back up first (below), then in the panel's folder, the code as the user that owns it and `php artisan` as the web server's user:
 
@@ -412,7 +393,7 @@ Before updating, run `php artisan workspaces:reserved-slugs` (in the image: `doc
 For a look before you put it on a server, install it on your computer with `--local`. It runs on Linux, or on a Mac with Docker Desktop, needs no root, and lives in `~/serveros`:
 
 ```sh
-curl -fsSL https://serveros.com/panel.sh | bash -s -- --local
+curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | bash -s -- --local
 ```
 
 Then open https://serveros.localhost in Chrome or Firefox (Safari doesn't open `.localhost` subdomains) and enter the setup code it shows. The certificate comes from Caddy on your computer, so the browser warns about it the first time; the script says how to trust it. Workspaces open at a path on it, like https://serveros.localhost/acme. Ports 80 and 443 need to be free: stop any other web server on your computer while you try it.

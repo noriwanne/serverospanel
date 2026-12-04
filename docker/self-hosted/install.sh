@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
-# Install ServerOS on your own server, with Docker:
+# Install Community Panel on your own server, with Docker:
 #
-#   curl -fsSL https://serveros.com/panel.sh | sudo bash
+#   curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | sudo bash
 #
 # It asks for the domain and your email, or takes them as options:
 #
-#   curl -fsSL https://serveros.com/panel.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
+#   curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | sudo bash -s -- --domain=panel.example.com --email=you@example.com
 #
 # or from a checkout: sudo bash docker/self-hosted/install.sh --domain=... --email=...
 #
-# It runs the official image, ghcr.io/serveroshq/panel: the open source
-# panel (AGPL-3.0) plus the paid features, in the commercial panel-ee
-# package under its own license. Without a license key it works exactly
-# like the community edition; add a key in Settings › License to turn the
-# paid features on. --image runs another, like a community edition you
-# built from source (docs/self-hosting.md, "Editions").
+# By default it runs the community image built by this unofficial fork:
+# ghcr.io/noriwanne/community-panel. Use --image to run another image.
 #
 # The panel answers on the domain, and each workspace at a path on it
 # (panel.example.com/acme), so before you start point one record at this
@@ -46,8 +42,8 @@
 #                      gateway.example.com, DNS only, pointing here)
 #   --dir=PATH         where it lives (default /opt/serveros)
 #   --version=X.Y.Z    an image version instead of the latest
-#   --image=NAME       another image (default ghcr.io/serveroshq/panel,
-#                      the official one); switches an install to it
+#   --image=NAME       another image (switches an install to it)
+#   --auto-update      opt in to automatic fork updates (Linux with cron)
 #   --local            try it on this computer (Linux, or a Mac with Docker
 #                      Desktop): at serveros.localhost, with certificates
 #                      made here, in ~/serveros, no root needed. Machines on
@@ -62,8 +58,13 @@ set -euo pipefail
 DOMAIN="${SERVEROS_DOMAIN:-}"
 EMAIL="${ACME_EMAIL:-}"
 DIR="${SERVEROS_DIR:-}"
-IMAGE_NAME="ghcr.io/serveroshq/panel"
-VERSION="latest"
+FORK_IMAGE="ghcr.io/noriwanne/community-panel"
+FORK_RELEASES="https://github.com/noriwanne/serverospanel/releases"
+RELEASE_VERSION="latest"
+IMAGE_NAME="$FORK_IMAGE"
+VERSION="$RELEASE_VERSION"
+VERSION_GIVEN=0
+AUTO_UPDATE=0
 IMAGE_GIVEN=0
 TUNNEL_TOKEN="${CLOUDFLARE_TUNNEL_TOKEN:-}"
 GATEWAY_HOST="${SERVEROS_GATEWAY_HOST:-}"
@@ -79,16 +80,22 @@ for arg in "$@"; do
         --domain=*) DOMAIN="${arg#--domain=}" ;;
         --email=*) EMAIL="${arg#--email=}" ;;
         --dir=*) DIR="${arg#--dir=}" ;;
-        --version=*) VERSION="${arg#--version=}"; VERSION="${VERSION#v}" ;;
+        --version=*) VERSION="${arg#--version=}"; VERSION="${VERSION#v}"; VERSION_GIVEN=1 ;;
         --image=*) IMAGE_NAME="${arg#--image=}"; IMAGE_GIVEN=1 ;;
         --tunnel-token=*) TUNNEL_TOKEN="${arg#--tunnel-token=}" ;;
         --gateway-host=*) GATEWAY_HOST="${arg#--gateway-host=}" ;;
+        --auto-update) AUTO_UPDATE=1 ;;
         --local) LOCAL=1 ;;
         --check) CHECK=1 ;;
         -h|--help) sed -n '2,56p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) fail "unknown option $arg (see --help)" ;;
     esac
 done
+if [ "$IMAGE_GIVEN" = 1 ] && [ "$IMAGE_NAME" != "$FORK_IMAGE" ] && [ "$VERSION_GIVEN" = 0 ]; then
+    VERSION=latest
+fi
+printf '%s' "$IMAGE_NAME" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9./:_-]*$' || fail "invalid image name"
+printf '%s' "$VERSION" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' || fail "invalid image tag"
 IMAGE="${IMAGE_NAME}:${VERSION}"
 OS="$(uname -s)"
 if [ -z "$DIR" ]; then
@@ -159,7 +166,7 @@ if [ "$LOCAL" = 1 ]; then
         || fail "Docker needs root here: run it with sudo, or add yourself to the docker group."
 else
     [ "$(id -u)" -eq 0 ] || fail "run it as root (with sudo)."
-    [ "$OS" = "Linux" ] || fail "ServerOS self-hosting runs on Linux. To try it on this computer, add --local."
+    [ "$OS" = "Linux" ] || fail "Community Panel self-hosting runs on Linux. To try it on this computer, add --local."
 fi
 
 # Docker installed via snap runs confined and cannot read outside /home (e.g. /opt/serveros).
@@ -257,6 +264,18 @@ else
     [ "$IP_DOMAIN" = 1 ] && [ -z "$EMAIL" ] || printf '%s' "$EMAIL" | grep -q '@' || fail "give an email address with --email=you@example.com"
 fi
 
+if [ "$IMAGE_GIVEN" = 0 ] && [ -f "$DIR/.env" ]; then
+    installed_image="$(grep -E '^SERVEROS_IMAGE=' "$DIR/.env" | tail -n1 | cut -d= -f2- || true)"
+    case "$installed_image" in
+        ""|"$FORK_IMAGE":*) ;;
+        *) fail "this install tracks a different image ($installed_image). Back it up and use --image=$FORK_IMAGE to switch deliberately." ;;
+    esac
+fi
+if [ "$AUTO_UPDATE" = 1 ]; then
+    [ "$LOCAL" = 0 ] && [ "$IMAGE_NAME" = "$FORK_IMAGE" ] && [ -d /etc/cron.d ] \
+        || fail "--auto-update needs the fork image on Linux with cron."
+fi
+
 # Docker, with Compose.
 if ! command -v docker >/dev/null 2>&1; then
     [ "$OS" = Linux ] || fail "Docker isn't installed. Install Docker Desktop (https://www.docker.com/products/docker-desktop/), start it, then run this again."
@@ -277,7 +296,7 @@ if [ ! -f "$DIR/compose.yaml" ]; then
     for port in $ports; do
         port="${port##*:}"
         if owner="$(port_owner "$port")"; then
-            fail "port $port is already in use${owner:+ ($owner)}. ServerOS needs $(printf '%s' "$ports" | sed 's/ /, /g')."
+            fail "port $port is already in use${owner:+ ($owner)}. Community Panel needs $(printf '%s' "$ports" | sed 's/ /, /g')."
         fi
     done
 fi
@@ -317,7 +336,7 @@ if [ ! -f .env ]; then
     say "Writing $DIR/.env"
     umask 077
     cat > .env <<EOF
-# ServerOS, self-hosted. Change a setting, then: docker compose up -d
+# Community Panel, self-hosted. Change a setting, then: docker compose up -d
 SERVEROS_DOMAIN=$DOMAIN
 ACME_EMAIL=$EMAIL
 SERVEROS_IMAGE=$IMAGE
@@ -340,15 +359,11 @@ DAEMON_RELEASE_PUBKEY=5245716675785d7bf5dc36d783fa5c690c705da4d542082f398e3e7954
 # MAIL_PORT=587
 # MAIL_USERNAME=
 # MAIL_PASSWORD=
-# MAIL_FROM_ADDRESS=serveros@example.com
-# MAIL_FROM_NAME=ServerOS
+# MAIL_FROM_ADDRESS=panel@example.com
+# MAIL_FROM_NAME="Community Panel"
 
-# Once a day the panel sends serveros.com an anonymous ping: a random id for
-# this install, its version, whether it's licensed and how many workspaces,
-# people and machines it has. Nothing that says who or where you are.
-# See exactly what it sends: serveros-panel artisan install:ping --show
-# Turn it off:
-# SERVEROS_TELEMETRY=false
+# Only report this modified installation to the upstream service if you opt in.
+SERVEROS_TELEMETRY=false
 EOF
     umask 022
 elif [ "$VERSION" != "latest" ] || [ "$IMAGE_GIVEN" = 1 ] || ! grep -q '^SERVEROS_IMAGE=' .env; then
@@ -368,6 +383,12 @@ set_env() {
     printf '%s\n%s=%s\n' "$rest" "$1" "$2" > .env.new && mv .env.new .env
     umask 022
 }
+if [ "$IMAGE_NAME" != "$FORK_IMAGE" ] && ! grep -q '^SERVEROS_UPDATE_FEED_URL=' .env; then
+    set_env SERVEROS_UPDATE_FEED_URL ''
+fi
+if [ "$AUTO_UPDATE" = 1 ]; then
+    set_env SERVEROS_AUTO_UPDATE true
+fi
 if [ "$TUNNEL" = 1 ]; then
     # cloudflared (COMPOSE_PROFILES=tunnel) carries the panel's traffic, so the
     # panel only listens on this server. The gateway reaches the panel inside
@@ -407,7 +428,7 @@ image_compose="$(docker run --rm --entrypoint cat "$IMAGE" /app/docker/self-host
 # An image from before tunnels (1.1.0 and older) has no cloudflared and can't
 # serve the panel to one, so it would only fail to start.
 if [ "$TUNNEL" = 1 ] && ! printf '%s' "$image_compose" | grep -q cloudflared; then
-    fail "$IMAGE doesn't support Cloudflare Tunnels (1.2.0 and later do). Run the script again with --version=1.2.0, or a newer one."
+    fail "$IMAGE doesn't support Cloudflare Tunnels. See $FORK_RELEASES for newer fork releases."
 fi
 printf '%s\n' "$image_compose" > compose.yaml
 # The serveros-panel command, on the PATH when this user may write there.
@@ -423,7 +444,7 @@ if grep -q requirepass compose.yaml && ! grep -q '^REDIS_PASSWORD=.' .env; then
     printf 'REDIS_PASSWORD=%s\n' "$(random 24)" >> .env
 fi
 
-say "Starting ServerOS"
+say "Starting Community Panel"
 docker compose up -d --remove-orphans
 
 tries=0
@@ -445,7 +466,7 @@ elif grep -q '^    schedule) schedule ;;' "$PANEL_BIN"; then
     SERVEROS_DIR="$DIR" "$PANEL_BIN" schedule
 elif [ -d /etc/cron.d ]; then
     cat > /etc/cron.d/serveros-panel <<EOF
-# ServerOS: the gateway's certificate checked, then a backup into $DIR/backups (serveros-panel nightly).
+# Community Panel: the gateway's certificate checked, then a backup into $DIR/backups (serveros-panel nightly).
 SERVEROS_DIR=$DIR
 17 3 * * * root /usr/local/bin/serveros-panel nightly >> /var/log/serveros-panel-nightly.log 2>&1
 EOF
@@ -468,7 +489,7 @@ if [ "$LOCAL" = 1 ]; then
     [ "${HTTPS_PORT:-443}" = 443 ] || url="https://$DOMAIN:${HTTPS_PORT##*:}"
     cat <<EOF
 
-  ServerOS is running on this computer.
+  Community Panel is running on this computer.
 
   Open $url (in Chrome or Firefox: Safari doesn't open
   .localhost subdomains) and enter this setup code:
@@ -483,7 +504,7 @@ if [ "$LOCAL" = 1 ]; then
   and add serveros-root.crt to your keychain (Mac) or your system's
   certificates (Linux).
 
-  This panel is for trying ServerOS. Machines on the internet can't connect
+  This panel is for trying Community Panel. Machines on the internet can't connect
   to it; to manage real servers, install it on a server with a domain.
 
   Stop it:    cd $DIR && docker compose down
@@ -510,7 +531,7 @@ fi
 
 cat <<EOF
 
-  ServerOS is running.
+  Community Panel is running.
 
   $next
 

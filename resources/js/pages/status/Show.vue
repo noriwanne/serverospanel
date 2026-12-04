@@ -24,7 +24,7 @@ const props = defineProps<{
     jsonUrl: string;
     subscribeUrl: string | null;
     feedUrl: string | null;
-    poweredByUrl: string;
+    poweredByUrl: string | null;
     meta: Record<string, string> | null;
 }>();
 
@@ -291,19 +291,18 @@ const updated = computed(() => {
                         alt=""
                         class="size-8 shrink-0 rounded-md object-cover"
                     />
-                    <h1
-                        class="truncate text-[22px]/7 font-semibold tracking-[-0.02em]"
-                    >
-                        {{ status.title }}
-                    </h1>
+                    <div class="min-w-0">
+                        <h1
+                            class="truncate text-[22px]/7 font-semibold tracking-[-0.02em]"
+                        >
+                            {{ status.title }}
+                        </h1>
+                        <p class="text-[13px]/5 text-(--sp-muted)">
+                            {{ $t('Updated :updated', { updated }) }}
+                        </p>
+                    </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
-                    <p
-                        class="text-[13px]/5 text-(--sp-muted)"
-                        :class="{ 'hidden sm:block': subscribeUrl }"
-                    >
-                        {{ $t('Updated :updated', { updated }) }}
-                    </p>
                     <button
                         v-if="subscribeUrl"
                         type="button"
@@ -930,9 +929,12 @@ const updated = computed(() => {
             <footer
                 class="mt-10 flex flex-col items-center gap-2 text-[14px]/5 text-(--sp-muted)"
             >
-                <a :href="poweredByUrl" class="hover:text-(--sp-strong)">{{
-                    $t('Powered by ServerOS')
-                }}</a>
+                <a
+                    v-if="poweredByUrl"
+                    :href="poweredByUrl"
+                    class="hover:text-(--sp-strong)"
+                    >{{ $t('Powered by ServerOS') }}</a
+                >
                 <a
                     :href="jsonUrl"
                     class="text-[12px]/4 hover:text-(--sp-strong)"
@@ -976,7 +978,7 @@ const updated = computed(() => {
         --sp-line: #29292f;
         --sp-text: #f7f7f8;
         --sp-strong: #e4e4e7;
-        --sp-muted: #787882;
+        --sp-muted: #a1a1aa;
         --sp-up-head: #0e493a;
         --sp-degraded-head: #4a3207;
         --sp-down-head: #4c1d1f;

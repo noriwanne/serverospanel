@@ -40,8 +40,8 @@ test('serveros.com never schedules the install ping', function () {
     expect(installPingEvent())->toBeNull();
 });
 
-test('a self-hosted install sends it once a day at its own minute, unless telemetry is off', function () {
-    config(['serveros.edition' => 'self-hosted']);
+test('a self-hosted install sends it once a day at its own minute after telemetry is enabled', function () {
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true]);
 
     $event = installPingEvent();
     [$hour, $minute] = array_map('intval', explode(':', InstallPing::dailyAt()));
@@ -88,7 +88,7 @@ test('the install id is made once and kept in the database', function () {
 });
 
 test('it sends only the allowed fields, as plain counts', function () {
-    config(['serveros.edition' => 'self-hosted']);
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true]);
     $workspace = Workspace::factory()->create();
     User::factory()->count(2)->create();
     Machine::factory()->for($workspace)->create(['last_seen_at' => now()->subDay()]);
@@ -116,7 +116,7 @@ test('it sends only the allowed fields, as plain counts', function () {
 });
 
 test('--show prints exactly what would be sent, and sends nothing', function () {
-    config(['serveros.edition' => 'self-hosted']);
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true]);
     Http::fake();
     Workspace::factory()->create();
 
@@ -130,7 +130,7 @@ test('--show prints exactly what would be sent, and sends nothing', function () 
 });
 
 test('install:ping sends the payload as JSON to serveros.com', function () {
-    config(['serveros.edition' => 'self-hosted']);
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true]);
     Http::fake(['serveros.com/*' => Http::response(null, 204)]);
 
     $this->artisan('install:ping')->expectsOutput('Sent.')->assertSuccessful();
@@ -143,7 +143,7 @@ test('install:ping sends the payload as JSON to serveros.com', function () {
 });
 
 test('the address can be changed', function () {
-    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.url' => 'https://telemetry.example.test/ping']);
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true, 'serveros.telemetry.url' => 'https://telemetry.example.test/ping']);
     Http::fake();
 
     $this->artisan('install:ping')->assertSuccessful();
@@ -163,7 +163,7 @@ test('serveros.com, or an install with telemetry off, sends nothing even when as
 });
 
 test('a ping that fails is logged and never fails anything', function (Closure $answer, string $error) {
-    config(['serveros.edition' => 'self-hosted']);
+    config(['serveros.edition' => 'self-hosted', 'serveros.telemetry.enabled' => true]);
     Log::spy();
     Http::fake($answer);
 
