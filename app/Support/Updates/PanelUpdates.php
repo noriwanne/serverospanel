@@ -37,7 +37,7 @@ final class PanelUpdates
         if ($check['release'] === false) {
             $check = ['release' => self::lastCheck()['release'] ?? null, 'checkedAt' => $check['checkedAt'], 'reached' => false];
         }
-        Cache::forever(self::LATEST, $check);
+        Cache::forever(self::LATEST, $check + ['feed' => config('serveros.updates.feed_url')]);
 
         return $check;
     }
@@ -46,7 +46,7 @@ final class PanelUpdates
     public static function lastCheck(): ?array
     {
         $check = Cache::get(self::LATEST);
-        if (! is_array($check) || ! is_int($check['checkedAt'] ?? null)) {
+        if (! is_array($check) || ($check['feed'] ?? null) !== config('serveros.updates.feed_url') || ! is_int($check['checkedAt'] ?? null)) {
             return null;
         }
         $release = $check['release'] ?? null;
@@ -223,7 +223,7 @@ final class PanelUpdates
         }
 
         $tag = $response->json('tag_name');
-        if (! is_string($tag) || preg_match('/^v?\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/', $tag) !== 1 || $response->json('draft') === true || $response->json('prerelease') === true) {
+        if (! is_string($tag) || preg_match('/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/D', $tag) !== 1 || $response->json('draft') === true || $response->json('prerelease') === true) {
             return null;
         }
         $url = $response->json('html_url');

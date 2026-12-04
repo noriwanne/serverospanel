@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
  * The script that installs the panel itself on a server
  * (docker/self-hosted/install.sh), at a short address:
  *
- *   curl -fsSL https://serveros.com/panel.sh | sudo bash
+ *   curl -fsSL https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh | sudo bash
  *
  * /install.sh is the other one: it connects a machine to this panel.
  */

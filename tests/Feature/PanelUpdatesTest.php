@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-const PANEL_RELEASES = 'https://api.github.com/repos/serveroshq/panel/releases/latest';
+const PANEL_RELEASES = 'https://api.github.com/repos/noriwanne/serverospanel/releases/latest';
 
 beforeEach(function () {
     $this->versionFile = tempnam(sys_get_temp_dir(), 'serveros-version');
@@ -52,7 +52,7 @@ function panelReleases(string $tag, bool $reachable = true): void
     Http::swap(new Factory);
     Http::fake([
         PANEL_RELEASES => $reachable
-            ? Http::response(['tag_name' => $tag, 'html_url' => "https://github.com/serveroshq/panel/releases/tag/{$tag}", 'published_at' => '2026-11-13T09:00:00Z', 'draft' => false, 'prerelease' => false])
+            ? Http::response(['tag_name' => $tag, 'html_url' => "https://github.com/noriwanne/serverospanel/releases/tag/{$tag}", 'published_at' => '2026-11-13T09:00:00Z', 'draft' => false, 'prerelease' => false])
             : fn () => throw new ConnectionException('unreachable'),
         '127.0.0.1:8090/*' => Http::response(['ok' => true]),
         'serveros.com/api/daemon/*' => Http::response(['message' => 'Not found'], 404),
@@ -135,7 +135,7 @@ test('checking finds a newer release on GitHub, and an unreachable GitHub keeps 
     $this->actingAs($workspace->owner)->post(panelSettingsUrl($workspace, 'panel-update/check'))->assertRedirect();
     $this->actingAs($workspace->owner)->get(panelSettingsUrl($workspace, 'general'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('panelUpdate.latest', ['version' => '1.4.0', 'url' => 'https://github.com/serveroshq/panel/releases/tag/v1.4.0', 'publishedAt' => '2026-11-13T09:00:00Z'])
+            ->where('panelUpdate.latest', ['version' => '1.4.0', 'url' => 'https://github.com/noriwanne/serverospanel/releases/tag/v1.4.0', 'publishedAt' => '2026-11-13T09:00:00Z'])
             ->where('panelUpdate.available', true)
             ->where('panelUpdate.reached', true));
 
@@ -152,6 +152,22 @@ test('checking finds a newer release on GitHub, and an unreachable GitHub keeps 
     panelReleases('v9.0.0');
     $this->artisan('panel:check-updates')->assertSuccessful();
     expect(PanelUpdates::available())->toBeNull();
+});
+
+test('the host updater reads only a newer stable version and never uses a cached version after a failed check', function () {
+    $this->artisan('panel:check-updates', ['--available-version' => true])->expectsOutput('1.4.0')->assertSuccessful();
+
+    panelReleases('v1.4.0', reachable: false);
+    $this->artisan('panel:check-updates', ['--available-version' => true])->doesntExpectOutput('1.4.0')->assertFailed();
+
+    panelReleases('v1.5.0-rc.1');
+    $this->artisan('panel:check-updates', ['--available-version' => true])->doesntExpectOutput()->assertSuccessful();
+    expect(PanelUpdates::available())->toBeNull();
+
+    panelReleases('v1.4.0');
+    PanelUpdates::check();
+    config()->set('serveros.updates.feed_url', 'https://other.example/releases/latest');
+    expect(PanelUpdates::lastCheck())->toBeNull();
 });
 
 test('the release check runs every hour on self-hosted installs only', function () {

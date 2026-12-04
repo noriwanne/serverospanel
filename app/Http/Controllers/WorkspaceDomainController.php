@@ -11,6 +11,7 @@ use App\Support\Audit\Audited;
 use App\Support\Auth\GoogleTeamAccess;
 use App\Support\Docs\DocsUrl;
 use App\Support\Domains\Cloudflare;
+use App\Support\Domains\CommunityStatusHosts;
 use App\Support\Domains\CustomDomains;
 use App\Support\Edition;
 use App\Support\Extensions\Extensions;
@@ -35,12 +36,12 @@ class WorkspaceDomainController extends Controller
 
     public function show(Request $request, Workspace $workspace, CustomDomains $domains): Response
     {
-        foreach ($workspace->domains()->where('state', 'pending')->get() as $pending) {
+        foreach ($workspace->domains()->where('purpose', '!=', WorkspaceDomain::COMMUNITY_STATUS)->where('state', 'pending')->get() as $pending) {
             if ($pending->checked_at === null || $pending->checked_at->lt(now()->subSeconds(15))) {
                 $domains->refresh($pending);
             }
         }
-        $rows = $workspace->domains()->get()->keyBy('purpose');
+        $rows = $workspace->domains()->where('purpose', '!=', WorkspaceDomain::COMMUNITY_STATUS)->get()->keyBy('purpose');
         $fleet = $workspace->fleetStatusPage;
 
         return Inertia::render('workspace/settings/Domains', [
@@ -120,7 +121,10 @@ class WorkspaceDomainController extends Controller
     #[Audited]
     public function check(Request $request, Workspace $workspace, WorkspaceDomain $domain, CustomDomains $domains): RedirectResponse
     {
-        abort_unless($domain->workspace_id === $workspace->id, 404);
+        if ($domain->workspace_id !== $workspace->id || $domain->purpose === WorkspaceDomain::COMMUNITY_STATUS) {
+            AuditContext::nothingChanged();
+            abort(404);
+        }
         $this->authorizeChange($request, $workspace);
         if (! $domains->refresh($domain, true)) {
             AuditContext::nothingChanged();
@@ -132,7 +136,10 @@ class WorkspaceDomainController extends Controller
     #[Audited]
     public function destroy(Request $request, Workspace $workspace, WorkspaceDomain $domain, CustomDomains $domains): SymfonyResponse
     {
-        abort_unless($domain->workspace_id === $workspace->id, 404);
+        if ($domain->workspace_id !== $workspace->id || $domain->purpose === WorkspaceDomain::COMMUNITY_STATUS) {
+            AuditContext::nothingChanged();
+            abort(404);
+        }
         $this->authorizeChange($request, $workspace);
         $leaving = $domain->purpose === WorkspaceDomain::DASHBOARD && $request->attributes->get('custom_domain') === $domain->hostname;
         $domains->disconnect($domain);
@@ -201,9 +208,15 @@ class WorkspaceDomainController extends Controller
         abort_unless(in_array($request->server->get('REMOTE_ADDR'), ['127.0.0.1', '::1'], true), 404);
         $domain = strtolower((string) $request->query('domain'));
         $ours = (string) config('app.domain');
+        $community = CommunityStatusHosts::forHost($domain);
+        if ($community !== null) {
+            $allowed = CommunityStatusHosts::livePage($community) !== null;
+
+            return response($allowed ? 'ok' : 'denied', $allowed ? 200 : 404);
+        }
         $allowed = $domain === Dashboard::host()
             || (Edition::selfHosted() ? self::selfHostedServes($domain, $ours) : ($domain === $ours || str_ends_with($domain, ".{$ours}")))
-            || WorkspaceDomain::query()->where('hostname', $domain)->whereIn('state', ['pending', 'active'])->exists();
+            || WorkspaceDomain::query()->where('hostname', $domain)->where('purpose', '!=', WorkspaceDomain::COMMUNITY_STATUS)->whereIn('state', ['pending', 'active'])->exists();
 
         return response($allowed ? 'ok' : 'denied', $allowed ? 200 : 404);
     }

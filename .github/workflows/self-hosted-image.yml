@@ -22,6 +22,7 @@ env:
 
 jobs:
     prepare:
+        if: github.repository == 'serveroshq/panel'
         name: Version and panel-ee
         runs-on: ubuntu-24.04
         timeout-minutes: 15

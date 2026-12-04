@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\WorkspaceDomain;
+use App\Support\Domains\CommunityStatusHosts;
 use App\Support\Domains\CustomDomains;
 use App\Support\Workspaces\Dashboard;
 use Closure;
@@ -14,6 +15,13 @@ class ResolveCustomDomain
     public function handle(Request $request, Closure $next): Response
     {
         $host = strtolower($request->getHost());
+        $community = CommunityStatusHosts::forHost($host);
+        if ($community !== null) {
+            $this->resolveCommunityStatus($request, $community, $host);
+
+            return $next($request);
+        }
+
         $target = CustomDomains::resolve($host);
         if ($target === null) {
             return $next($request);
@@ -44,6 +52,22 @@ class ResolveCustomDomain
         }
 
         return $next($request);
+    }
+
+    private function resolveCommunityStatus(Request $request, WorkspaceDomain $domain, string $host): void
+    {
+        $page = CommunityStatusHosts::livePage($domain);
+        abort_if($page === null, 404);
+        $path = $request->getPathInfo();
+        abort_unless(in_array($path, ['/', '/status.json'], true) && in_array($request->method(), ['GET', 'HEAD'], true), 404);
+        $base = '/public/status/'.$page->slug;
+
+        $request->attributes->set('custom_domain', $host);
+        $request->attributes->set('custom_workspace', $domain->workspace_id);
+        $request->attributes->set('custom_uri', (string) $request->server->get('REQUEST_URI', '/'));
+        $request->attributes->set('community_status_page_id', $page->id);
+        config(['session.domain' => null]);
+        self::rewrite($request, CommunityStatusHosts::target(), $base.($path === '/' ? '' : $path));
     }
 
     public static function rewrite(Request $request, string $host, ?string $path = null, ?string $uri = null): void

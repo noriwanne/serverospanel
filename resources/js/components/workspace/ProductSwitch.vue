@@ -37,7 +37,7 @@ const sides = computed(() => [
     <nav
         v-if="page.props.agentsPreview"
         class="grid grid-cols-2 gap-0.5 rounded-[10px] bg-(--ds-hover) p-[3px]"
-        :aria-label="$t('ServerOS')"
+        :aria-label="'Community Panel'"
     >
         <Link
             v-for="side in sides"

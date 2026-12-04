@@ -13,15 +13,11 @@ use Throwable;
  */
 class PanelReleases
 {
-    public const REPO = 'serveroshq/panel';
+    public const REPO = 'noriwanne/serverospanel';
 
-    /**
-     * The script from main, like the self-hosting docs: it stays able to
-     * install every published image, and --version pins the one to run.
-     */
-    public const SCRIPT = 'https://raw.githubusercontent.com/serveroshq/panel/main/docker/self-hosted/install.sh';
+    public const SCRIPT = 'https://github.com/noriwanne/serverospanel/releases/latest/download/install.sh';
 
-    public const IMAGE = 'ghcr.io/serveroshq/panel';
+    public const IMAGE = 'ghcr.io/noriwanne/community-panel';
 
     /** @return array{version: string, tag: string, published_at: string|null, url: string, notes: string}|null */
     public function latest(): ?array
@@ -38,7 +34,7 @@ class PanelReleases
             }
 
             $tag = $response->json('tag_name');
-            if (! $response->successful() || ! is_string($tag) || ! preg_match('/^v?(\d+\.\d+\.\d+)$/', $tag, $m)) {
+            if (! $response->successful() || $response->json('draft') === true || $response->json('prerelease') === true || ! is_string($tag) || ! preg_match('/^v?(\d+\.\d+\.\d+)$/', $tag, $m)) {
                 return false;
             }
 

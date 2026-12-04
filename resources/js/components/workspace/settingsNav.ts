@@ -152,7 +152,10 @@ function ownGroups(
         icon,
         href,
         key: `workspace/settings/${name}`,
-        current: component === `workspace/settings/${name}`,
+        current:
+            component === `workspace/settings/${name}` ||
+            (name === 'StatusPage' &&
+                component === 'workspace/settings/CommunityStatusPage'),
         keywords,
         sections,
     });

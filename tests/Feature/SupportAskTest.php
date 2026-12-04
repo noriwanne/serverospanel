@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     config()->set('serveros.coming_soon', false);
     config()->set('serveros.edition', 'self-hosted');
+    config()->set('serveros.support_ask.enabled', true);
     app()->forgetInstance(Entitlements::class);
 });
 

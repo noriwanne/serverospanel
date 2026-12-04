@@ -17,6 +17,8 @@ use App\Http\Controllers\ChatChannelsController;
 use App\Http\Controllers\CloudflareDomainController;
 use App\Http\Controllers\CloudServerController;
 use App\Http\Controllers\CommunityLicenseController;
+use App\Http\Controllers\CommunityStatusHostController;
+use App\Http\Controllers\CommunityStatusPageController;
 use App\Http\Controllers\ConsoleLockController;
 use App\Http\Controllers\ContainerImageController;
 use App\Http\Controllers\DaemonConnectController;
@@ -164,6 +166,8 @@ Route::get('robots.txt', RobotsTxtController::class)->middleware('throttle:60,1'
 Route::post('locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
 
 Route::middleware('throttle:120,1')->group(function () {
+    Route::get('public/status/{slug}', [CommunityStatusPageController::class, 'publicPage'])->name('community-status.show');
+    Route::get('public/status/{slug}/status.json', [CommunityStatusPageController::class, 'publicJson'])->name('community-status.json');
     Route::get('status/{slug}', [PublicStatusController::class, 'show'])->name('status.show');
     Route::get('status/{slug}/badge.svg', [PublicStatusController::class, 'badge'])->name('status.badge');
     Route::get('status/{slug}/embed', [PublicStatusController::class, 'embed'])->name('status.embed');
@@ -637,6 +641,10 @@ Route::domain(Dashboard::host())
         Route::post('settings/machine-policies/{policy}/default', [WorkspaceMachinePolicyController::class, 'makeDefault'])->withoutScopedBindings()->name('workspace.settings.machine-policies.default');
         Route::post('settings/machine-policies/{policy}/install-updates', [WorkspaceMachinePolicyController::class, 'installUpdates'])->withoutScopedBindings()->middleware('throttle:10,1')->name('workspace.settings.machine-policies.install-updates');
         Route::delete('settings/machine-policies/{policy}', [WorkspaceMachinePolicyController::class, 'destroy'])->withoutScopedBindings()->name('workspace.settings.machine-policies.destroy');
+        Route::put('settings/status-page/community', [CommunityStatusPageController::class, 'update'])->name('workspace.settings.community-status.update');
+        Route::put('settings/status-page/community/host', [CommunityStatusHostController::class, 'store'])->middleware('throttle:10,1')->name('workspace.settings.community-status.host.store');
+        Route::post('settings/status-page/community/host/check', [CommunityStatusHostController::class, 'check'])->middleware('throttle:10,1')->name('workspace.settings.community-status.host.check');
+        Route::delete('settings/status-page/community/host', [CommunityStatusHostController::class, 'destroy'])->name('workspace.settings.community-status.host.destroy');
         Route::get('settings/status-page', [WorkspaceStatusPageController::class, 'show'])->name('workspace.settings.status-page');
         Route::put('settings/status-page', [WorkspaceStatusPageController::class, 'update'])->name('workspace.settings.status-page.update');
         Route::post('settings/status-page/{kind}', [WorkspaceStatusPageController::class, 'updateImage'])->whereIn('kind', ['icon', 'favicon'])->middleware('throttle:20,1')->name('workspace.settings.status-page.image.update');

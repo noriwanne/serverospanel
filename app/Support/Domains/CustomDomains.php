@@ -174,7 +174,9 @@ final class CustomDomains
     public function refresh(WorkspaceDomain $domain, bool $nudge = false): bool
     {
         $was = $domain->state;
-        if ($domain->cloudflare_id === null) {
+        if ($domain->purpose === WorkspaceDomain::COMMUNITY_STATUS) {
+            CommunityStatusHosts::refresh($domain, app(DomainResolver::class));
+        } elseif ($domain->cloudflare_id === null) {
             if ($domain->hostname === null || ! self::direct()) {
                 return false;
             }

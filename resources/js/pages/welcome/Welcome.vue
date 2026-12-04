@@ -608,7 +608,7 @@ onBeforeUnmount(() =>
                     />
                     <span
                         class="text-[19px]/6 font-semibold tracking-[-0.025em]"
-                        >ServerOS</span
+                        >Community Panel</span
                     >
                 </span>
                 <div

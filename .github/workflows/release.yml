@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
     plan:
+        if: github.repository == 'serveroshq/panel'
         name: Decide
         runs-on: ubuntu-24.04
         timeout-minutes: 10

@@ -17,6 +17,7 @@ const settingsLabels: Record<string, string> = {
     Theme: 'Theme',
     MachinePolicies: 'Machine policies',
     StatusPage: 'Status page',
+    CommunityStatusPage: 'Status page',
     Domains: 'Domains',
     LogStorage: 'Log storage',
     License: 'License',

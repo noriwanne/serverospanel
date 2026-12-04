@@ -27,7 +27,7 @@ const mark = 'url(/images/landing/serveros-logo.svg)';
         >
             <Link
                 :href="home()"
-                :aria-label="$t('Back to ServerOS')"
+                :aria-label="'Community Panel'"
                 class="flex items-center gap-2 text-(--auth-ink) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-ring)"
             >
                 <span
@@ -41,7 +41,7 @@ const mark = 'url(/images/landing/serveros-logo.svg)';
                     }"
                 />
                 <span class="text-[16px]/5 font-semibold tracking-[-0.03em]"
-                    >ServerOS</span
+                    >Community Panel</span
                 >
             </Link>
 
